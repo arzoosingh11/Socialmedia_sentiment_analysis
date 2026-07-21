@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SentimentIQ — Social Media Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0A0D14;
+  --surface:   #111520;
+  --surface2:  #161B2B;
+  --border:    #1E2740;
+  --border2:   #263050;
+  --accent:    #4F8EF7;
+  --accent2:   #7EB0FF;
+  --green:     #3DD68C;
+  --red:       #F26B6B;
+  --amber:     #F5A623;
+  --muted:     #4A5580;
+  --text:      #D4DEFF;
+  --text2:     #7B8CB0;
+  --mono:      'DM Mono', monospace;
+  --sans:      'DM Sans', sans-serif;
+  --display:   'Syne', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.025;
+  pointer-events: none;
+}
+
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.app {
+  position: relative; z-index: 1;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+.header {
+  margin-bottom: 2.5rem;
+  animation: fadeUp 0.6s ease both;
+}
+
+.logo-row {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 8px;
+}
+
+.logo-icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--accent), #8B5CF6);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 0 20px rgba(79,142,247,0.3);
+}
+
+.logo-text {
+  font-family: var(--display);
+  font-size: 26px; font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #fff 40%, var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+.tagline {
+  font-size: 13.5px; color: var(--text2);
+  letter-spacing: 0.2px;
+}
+
+.badge-row {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.badge {
+  font-family: var(--mono);
+  font-size: 10px; font-weight: 500;
+  padding: 3px 10px; border-radius: 4px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  letter-spacing: 0.4px;
+}
+.badge.green { border-color: rgba(61,214,140,0.3); color: var(--green); }
+.badge.blue  { border-color: rgba(79,142,247,0.3); color: var(--accent); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.4rem 1.5rem;
+  margin-bottom: 1rem;
+  animation: fadeUp 0.6s ease both;
+}
+.card:nth-child(2) { animation-delay: 0.1s; }
+.card:nth-child(3) { animation-delay: 0.2s; }
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 10px; font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.platforms {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-bottom: 1.2rem;
+}
+.plat {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 5px 14px; border-radius: 6px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text2); cursor: pointer;
+  transition: all 0.15s;
+  font-weight: 500; letter-spacing: 0.3px;
+}
+.plat:hover { border-color: var(--accent); color: var(--accent); }
+.plat.active {
+  background: rgba(79,142,247,0.12);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.2rem; }
+.sample {
+  font-size: 11px; padding: 4px 11px; border-radius: 5px;
+  border: 1px solid var(--border);
+  background: transparent; color: var(--text2); cursor: pointer;
+  font-family: var(--sans); transition: all 0.15s;
+}
+.sample:hover { background: var(--surface2); color: var(--text); }
+
+.textarea-wrap {
+  position: relative;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.2s;
+}
+.textarea-wrap:focus-within { border-color: var(--accent); }
+
+textarea {
+  width: 100%; min-height: 130px; resize: none;
+  background: transparent; border: none; outline: none;
+  font-family: var(--sans); font-size: 14px;
+  color: var(--text); line-height: 1.65;
+  padding: 1rem 1.1rem 0.5rem;
+}
+textarea::placeholder { color: var(--muted); }
+
+.textarea-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.5rem 1rem 0.7rem;
+  border-top: 1px solid var(--border);
+}
+.char-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+.btn-analyze {
+  display: flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, var(--accent), #6B47F7);
+  color: #fff; border: none; border-radius: 8px;
+  padding: 9px 20px; font-size: 13px; font-weight: 500;
+  font-family: var(--sans); cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+  box-shadow: 0 4px 16px rgba(79,142,247,0.25);
+}
+.btn-analyze:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-analyze:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+.loading { display: none; align-items: center; gap: 12px; padding: 0.6rem 0; }
+.loading.active { display: flex; }
+.loading-dots {
+  display: flex; gap: 5px;
+}
+.loading-dots span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); animation: pulse 1.2s ease-in-out infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse {
+  0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+  40%            { opacity: 1;   transform: scale(1.1); }
+}
+.loading-text { font-size: 13px; color: var(--text2); font-family: var(--mono); }
+
+.results { display: none; }
+.results.visible { display: block; }
+
+.sent-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.3rem 1.5rem;
+  display: flex; align-items: center; gap: 18px;
+  margin-bottom: 1rem;
+  animation: fadeUp 0.4s ease both;
+}
+
+.sent-emoji { font-size: 46px; line-height: 1; }
+.sent-info { flex: 1; }
+.sent-label {
+  font-family: var(--display); font-size: 24px; font-weight: 700;
+  color: var(--text); letter-spacing: -0.3px;
+}
+.sent-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+.model-tag {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted); margin-top: 6px;
+}
+
+.score-ring {
+  flex-shrink: 0; text-align: center;
+}
+.score-num {
+  font-family: var(--display); font-size: 32px; font-weight: 800;
+}
+.score-label { font-family: var(--mono); font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+
+/* bar grid */
+.bar-grid {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 10px;
+  margin-bottom: 1rem;
+}
+.bar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 1rem;
+  animation: fadeUp 0.4s ease both;
+}
+.bar-name { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+.bar-track { height: 5px; background: var(--border2); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+.bar-fill { height: 100%; border-radius: 3px; width: 0; transition: width 0.9s cubic-bezier(0.34,1.56,0.64,1); }
+.fill-pos { background: linear-gradient(90deg, var(--green), #22FFAA); }
+.fill-neg { background: linear-gradient(90deg, var(--red), #FF8080); }
+.fill-neu { background: linear-gradient(90deg, var(--muted), #6E82C0); }
+.bar-pct { font-family: var(--display); font-size: 22px; font-weight: 700; }
+.pct-pos { color: var(--green); }
+.pct-neg { color: var(--red); }
+.pct-neu { color: var(--muted); }
+
+
+.keywords-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 1rem; }
+.kw {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  padding: 4px 12px; border-radius: 5px;
+  border: 1px solid transparent;
+}
+.kw-positive { background: rgba(61,214,140,0.08); border-color: rgba(61,214,140,0.25); color: var(--green); }
+.kw-negative { background: rgba(242,107,107,0.08); border-color: rgba(242,107,107,0.25); color: var(--red); }
+.kw-neutral  { background: rgba(74,85,128,0.15);  border-color: var(--border2);          color: var(--text2); }
+
+.insights { display: flex; flex-direction: column; gap: 8px; }
+.insight {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px;
+  font-size: 13px; color: var(--text2); line-height: 1.6;
+  animation: fadeUp 0.4s ease both;
+}
+.insight-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+.ms-badge {
+  display: inline-block;
+  font-family: var(--mono); font-size: 10px;
+  padding: 2px 8px; border-radius: 4px;
+  background: rgba(79,142,247,0.08);
+  border: 1px solid rgba(79,142,247,0.2);
+  color: var(--accent); margin-top: 8px;
+}
+
+.history-section { margin-top: 2rem; display: none; }
+.history-section.visible { display: block; }
+.history-list { display: flex; flex-direction: column; gap: 6px; }
+.hist {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+  cursor: pointer; font-size: 13px; transition: border-color 0.15s;
+}
+.hist:hover { border-color: var(--border2); }
+.hist-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); }
+.hist-badge { font-family: var(--mono); font-size: 10px; padding: 2px 9px; border-radius: 4px; flex-shrink: 0; }
+.hb-Positive { background: rgba(61,214,140,0.1); color: var(--green); }
+.hb-Negative { background: rgba(242,107,107,0.1); color: var(--red); }
+.hb-Neutral  { background: rgba(74,85,128,0.15);  color: var(--text2); }
+
+.error-box {
+  background: rgba(242,107,107,0.06);
+  border: 1px solid rgba(242,107,107,0.3);
+  border-radius: 10px; padding: 12px 16px;
+  font-size: 13px; color: var(--red);
+  margin-bottom: 1rem; display: none;
+}
+.error-box.visible { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.footer {
+  text-align: center; margin-top: 3rem;
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+}
+.footer a { color: var(--muted); text-decoration: none; }
+.footer a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-icon">🧠</div>
+      <div class="logo-text">SentimentIQ</div>
+    </div>
+    <div class="tagline">Social media sentiment analysis · powered by ML trained on 1.6M tweets</div>
+    <div class="badge-row">
+      <span class="badge green">Kaggle Sentiment140</span>
+      <span class="badge blue">Logistic Regression + TF-IDF</span>
+      <span class="badge">1.6M Training Tweets</span>
+      <span class="badge">Python · Flask</span>
+    </div>
+  </div>
+
+  <!-- Input card -->
+  <div class="card">
+    <div class="section-label">01 — Platform Context</div>
+    <div class="platforms">
+      <button class="plat active" data-p="Twitter/X">Twitter/X</button>
+      <button class="plat" data-p="Instagram">Instagram</button>
+      <button class="plat" data-p="LinkedIn">LinkedIn</button>
+      <button class="plat" data-p="Reddit">Reddit</button>
+      <button class="plat" data-p="TikTok">TikTok</button>
+      <button class="plat" data-p="General">General</button>
+    </div>
+
+    <div class="section-label">02 — Quick Samples</div>
+    <div class="samples">
+      <button class="sample" data-s="Just got rejected from my dream job after 5 rounds of interviews. Feeling completely defeated 😞">Job rejection</button>
+      <button class="sample" data-s="This product completely changed my life! Best purchase I've made. 10/10 would recommend ❤️">Product love</button>
+      <button class="sample" data-s="The new update broke half my workflow. Terrible rollout, switching to a competitor ASAP.">Product rage</button>
+      <button class="sample" data-s="Mixed feelings about the new policy. Some parts make sense but the rollout feels rushed.">Ambivalent</button>
+      <button class="sample" data-s="Just had the most amazing dinner tonight with great friends. Life is good! ✨">Happy moment</button>
+    </div>
+
+    <div class="section-label">03 — Text Input</div>
+    <div class="textarea-wrap">
+      <textarea id="textInput" placeholder="Paste any tweet, caption, comment, or social media text here…" maxlength="2000"></textarea>
+      <div class="textarea-footer">
+        <span class="char-count" id="charCount">0 / 2000</span>
+        <button class="btn-analyze" id="analyzeBtn" disabled>
+          <span>✦</span> Analyze Sentiment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="loading-dots"><span></span><span></span><span></span></div>
+    <span class="loading-text" id="loadingMsg">Running ML inference…</span>
+  </div>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+
+    <!-- Hero -->
+    <div class="sent-hero" id="sentHero">
+      <div class="sent-emoji" id="sentEmoji">😐</div>
+      <div class="sent-info">
+        <div class="sent-label" id="sentLabel">Neutral</div>
+        <div class="sent-sub"   id="sentSub"></div>
+        <div class="model-tag"  id="modelTag"></div>
+        <span class="ms-badge"  id="msBadge"></span>
+      </div>
+      <div class="score-ring">
+        <div class="score-num" id="scoreNum">50</div>
+        <div class="score-label">/ 100</div>
+      </div>
+    </div>
+
+    <!-- Bars -->
+    <div class="bar-grid">
+      <div class="bar-card">
+        <div class="bar-name">Positive</div>
+        <div class="bar-track"><div class="bar-fill fill-pos" id="barPos"></div></div>
+        <div class="bar-pct pct-pos" id="pctPos">0%</div>
+      </div>
+      <div class="bar-card">
+        <div class="bar-name">Negative</div>
+        <div class="bar-track"><div class="bar-fill fill-neg" id="barNeg"></div></div>
+        <div class="bar-pct pct-neg" id="pctNeg">0%</div>
+      </div>
+      <div class="bar-card">
+        <div class="bar-name">Neutral</div>
+        <div class="bar-track"><div class="bar-fill fill-neu" id="barNeu"></div></div>
+        <div class="bar-pct pct-neu" id="pctNeu">0%</div>
+      </div>
+    </div>
+
+    <!-- Keywords -->
+    <div class="card" style="animation-delay:0.1s">
+      <div class="section-label">Key Signals</div>
+      <div class="keywords-wrap" id="keywordsWrap"></div>
+    </div>
+
+    <!-- Insights -->
+    <div class="card" style="animation-delay:0.2s">
+      <div class="section-label">AI Insights</div>
+      <div class="insights" id="insightsList"></div>
+    </div>
+
+  </div><!-- /results -->
+
+  <!-- History -->
+  <div class="history-section" id="historySection">
+    <div class="section-label" style="margin-bottom:10px">Recent Analyses</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <div class="footer">
+    <p>SentimentIQ  · Model trained on <a href="https://www.kaggle.com/datasets/kazanova/sentiment140" target="_blank">Kaggle Sentiment140</a></p>
+  </div>
+</div>
+
+<script>
+const API = '';   // empty = same origin (Flask serves this)
+
+const textarea   = document.getElementById('textInput');
+const charCount  = document.getElementById('charCount');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const loading    = document.getElementById('loading');
+const loadingMsg = document.getElementById('loadingMsg');
+const errorBox   = document.getElementById('errorBox');
+const results    = document.getElementById('results');
+
+let activePlatform = 'Twitter/X';
+let history = [];
+
+const loadingMsgs = [
+  'Preprocessing text…',
+  'Running TF-IDF vectorization…',
+  'Running ML inference…',
+  'Extracting keyword signals…',
+  'Building insights…',
+];
+
+// Platform
+document.querySelectorAll('.plat').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.plat').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activePlatform = b.dataset.p;
+  });
+});
+
+// Samples
+document.querySelectorAll('.sample').forEach(b => {
+  b.addEventListener('click', () => {
+    textarea.value = b.dataset.s;
+    charCount.textContent = `${b.dataset.s.length} / 2000`;
+    analyzeBtn.disabled = false;
+  });
+});
+
+// Textarea
+textarea.addEventListener('input', function() {
+  charCount.textContent = `${this.value.length} / 2000`;
+  analyzeBtn.disabled = this.value.trim().length < 4;
+});
+
+// Analyze
+analyzeBtn.addEventListener('click', async () => {
+  const text = textarea.value.trim();
+  if (!text) return;
+
+  analyzeBtn.disabled = true;
+  results.classList.remove('visible');
+  errorBox.classList.remove('visible');
+  loading.classList.add('active');
+
+  let mi = 0;
+  loadingMsg.textContent = loadingMsgs[0];
+  const interval = setInterval(() => {
+    mi = (mi + 1) % loadingMsgs.length;
+    loadingMsg.textContent = loadingMsgs[mi];
+  }, 900);
+
+  try {
+    const res  = await fetch(`${API}/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, platform: activePlatform }),
+    });
+    const data = await res.json();
+
+    if (!res.ok || data.error) throw new Error(data.error || 'Server error');
+    renderResults(data);
+    addHistory(text, data);
+
+  } catch (err) {
+    errorBox.textContent = '⚠ ' + (err.message || 'Request failed. Is the Flask server running?');
+    errorBox.classList.add('visible');
+  }
+
+  clearInterval(interval);
+  loading.classList.remove('active');
+  analyzeBtn.disabled = false;
+});
+
+function sentimentColor(s) {
+  return s === 'Positive' ? 'var(--green)' : s === 'Negative' ? 'var(--red)' : 'var(--muted)';
+}
+
+function renderResults(r) {
+  document.getElementById('sentEmoji').textContent  = r.emoji  || '😐';
+  document.getElementById('sentLabel').textContent  = r.sentiment;
+  document.getElementById('sentSub').textContent    = r.subtitle  || '';
+  document.getElementById('modelTag').textContent   = r.model     || '';
+  document.getElementById('msBadge').textContent    = `⚡ ${r.ms}ms inference`;
+
+  const scoreEl = document.getElementById('scoreNum');
+  scoreEl.textContent = r.score;
+  scoreEl.style.color = sentimentColor(r.sentiment);
+
+  setTimeout(() => {
+    document.getElementById('barPos').style.width = r.positive_pct + '%';
+    document.getElementById('barNeg').style.width = r.negative_pct + '%';
+    document.getElementById('barNeu').style.width = r.neutral_pct  + '%';
+  }, 60);
+  document.getElementById('pctPos').textContent = r.positive_pct + '%';
+  document.getElementById('pctNeg').textContent = r.negative_pct + '%';
+  document.getElementById('pctNeu').textContent = r.neutral_pct  + '%';
+
+  // Keywords
+  const kw = document.getElementById('keywordsWrap');
+  kw.innerHTML = '';
+  (r.keywords || []).forEach(k => {
+    const s = document.createElement('span');
+    s.className = `kw kw-${k.type}`;
+    s.textContent = k.word;
+    kw.appendChild(s);
+  });
+
+  // Insights
+  const ins = document.getElementById('insightsList');
+  ins.innerHTML = '';
+  (r.insights || []).forEach(i => {
+    ins.innerHTML += `<div class="insight"><span class="insight-icon">${i.icon}</span><span>${i.text}</span></div>`;
+  });
+
+  results.classList.add('visible');
+}
+
+function addHistory(text, r) {
+  const snippet = text.length > 65 ? text.slice(0, 62) + '…' : text;
+  history.unshift({ snippet, sentiment: r.sentiment, emoji: r.emoji });
+  if (history.length > 6) history.pop();
+
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+  history.forEach(h => {
+    list.innerHTML += `<div class="hist">
+      <span style="font-size:18px">${h.emoji}</span>
+      <span class="hist-text">${h.snippet}</span>
+      <span class="hist-badge hb-${h.sentiment}">${h.sentiment}</span>
+    </div>`;
+  });
+  document.getElementById('historySection').classList.add('visible');
+}
+</script>
+</body>
+</html>
